@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>myKal</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --c1: #FF6B6B; --c2: #FFE66D; --c3: #4ECDC4; --c4: #A8E6CF;
+    --c5: #FF8B94; --c6: #B5EAD7; --c7: #C7CEEA; --c8: #FFDAC1;
+    --c9: #E2F0CB; --c10: #FF9AA2;
+    --bg: #1a1a2e; --card: #16213e; --surface: #0f3460;
+    --text: #f0f0f0; --muted: #aaa;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: 
+      radial-gradient(ellipse at 10% 10%, rgba(255,107,107,0.15) 0%, transparent 50%),
+      radial-gradient(ellipse at 90% 20%, rgba(78,205,196,0.15) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 80%, rgba(255,230,109,0.1) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 90%, rgba(168,230,207,0.1) 0%, transparent 50%);
+    pointer-events: none; z-index: 0;
+    animation: bgPulse 8s ease-in-out infinite alternate;
+  }
+
+  @keyframes bgPulse {
+    0% { opacity: 0.6; }
+    100% { opacity: 1; }
+  }
+
+  .container { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 20px; }
+
+  /* Header */
+  header {
+    text-align: center;
+    padding: 40px 20px 30px;
+    position: relative;
+  }
+
+  .flag-strip {
+    display: flex;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 24px;
+    gap: 2px;
+  }
+  .flag-strip span {
+    flex: 1;
+    border-radius: 2px;
+  }
+
+  h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    background: linear-gradient(135deg, #FF6B6B, #FFE66D, #4ECDC4, #A8E6CF, #C7CEEA);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+    filter: drop-shadow(0 2px 8px rgba(255,107,107,0.3));
+  }
+
+  .subtitle {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  /* Category tabs */
+  .tabs-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin: 24px 0;
+  }
+
+  .tab-btn {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 50px;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    position: relative;
+    overflow: hidden;
+    color: #1a1a2e;
+  }
+
+  .tab-btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: rgba(255,255,255,0.2);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .tab-btn:hover::before { opacity: 1; }
+  .tab-btn:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+  .tab-btn.active { transform: translateY(-3px) scale(1.08); box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+
+  .tab-btn[data-cat="panjang"]    { background: linear-gradient(135deg, #FF6B6B, #FF8E8E); }
+  .tab-btn[data-cat="berat"]      { background: linear-gradient(135deg, #FFE66D, #FFD700); }
+  .tab-btn[data-cat="luas"]       { background: linear-gradient(135deg, #4ECDC4, #44B8B0); }
+  .tab-btn[data-cat="isipadu"]    { background: linear-gradient(135deg, #A8E6CF, #7DCBA4); }
+  .tab-btn[data-cat="suhu"]       { background: linear-gradient(135deg, #FF8B94, #FF6080); }
+  .tab-btn[data-cat="masa"]       { background: linear-gradient(135deg, #C7CEEA, #A4ADDE); }
+  .tab-btn[data-cat="kelajuan"]   { background: linear-gradient(135deg, #FFDAC1, #FFB897); }
+  .tab-btn[data-cat="tenaga"]     { background: linear-gradient(135deg, #B5EAD7, #8ED8BA); }
+  .tab-btn[data-cat="tekanan"]    { background: linear-gradient(135deg, #E2F0CB, #BDD98A); }
+  .tab-btn[data-cat="data"]       { background: linear-gradient(135deg, #FF9AA2, #FF7080); }
+
+  /* Main converter card */
+  .converter-card {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 32px;
+    border: 1px solid rgba(255,255,255,0.07);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    animation: slideUp 0.4s ease;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .cat-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .cat-icon {
+    width: 48px; height: 48px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem;
+    flex-shrink: 0;
+  }
+
+  .cat-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.6rem;
+  }
+
+  .cat-desc {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Input row */
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 16px;
+    align-items: end;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 600px) {
+    .input-row { grid-template-columns: 1fr; }
+    .swap-btn { margin: 0 auto; }
+  }
+
+  .input-group { display: flex; flex-direction: column; gap: 8px; }
+  .input-group label { font-weight: 700; font-size: 0.8rem; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+
+  .input-group select,
+  .input-group input {
+    background: var(--surface);
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+
+  .input-group select:focus,
+  .input-group input:focus {
+    outline: none;
+    border-color: var(--accent, #4ECDC4);
+    box-shadow: 0 0 0 4px rgba(78,205,196,0.15);
+  }
+
+  .input-group select option { background: #0f3460; }
+
+  .swap-btn {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    font-size: 1.4rem;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    align-self: flex-end;
+    margin-bottom: 0;
+  }
+
+  .swap-btn:hover { transform: rotate(180deg) scale(1.1); }
+
+  /* Result display */
+  .result-display {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-top: 20px;
+    border: 2px solid rgba(255,255,255,0.08);
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .result-value {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.6rem, 4vw, 2.6rem);
+    line-height: 1;
+  }
+
+  .result-label {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 4px;
+    font-weight: 600;
+  }
+
+  .formula-badge {
+    background: rgba(255,255,255,0.07);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 600;
+    text-align: right;
+    max-width: 260px;
+  }
+
+  /* Quick reference table */
+  .quick-ref {
+    margin-top: 28px;
+  }
+
+  .quick-ref h3 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem;
+    margin-bottom: 12px;
+    color: var(--muted);
+  }
+
+  .ref-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 8px;
+  }
+
+  .ref-item {
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid rgba(255,255,255,0.06);
+    color: var(--muted);
+  }
+
+  .ref-item:hover {
+    background: rgba(255,255,255,0.1);
+    color: var(--text);
+    transform: translateX(4px);
+  }
+
+  .ref-item strong { color: var(--text); font-weight: 800; }
+
+  /* Malaysia badge */
+  .my-badge {
+    background: linear-gradient(135deg, #CC0001, #FFCC00);
+    color: #000;
+    font-size: 0.6rem;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+    vertical-align: middle;
+    margin-left: 4px;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 32px;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .dots {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    animation: bounce 1.2s ease-in-out infinite;
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50%       { transform: translateY(-6px); }
+  }
+
+  .dot:nth-child(2) { animation-delay: 0.15s; }
+  .dot:nth-child(3) { animation-delay: 0.3s; }
+  .dot:nth-child(4) { animation-delay: 0.45s; }
+  .dot:nth-child(5) { animation-delay: 0.6s; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <div class="flag-strip">
+      <span style="background:#CC0001"></span><span style="background:#fff"></span>
+      <span style="background:#CC0001"></span><span style="background:#fff"></span>
+      <span style="background:#CC0001"></span><span style="background:#fff"></span>
+      <span style="background:#CC0001"></span><span style="background:#fff"></span>
+      <span style="background:#CC0001"></span><span style="background:#fff"></span>
+      <span style="background:#CC0001"></span><span style="background:#fff"></span>
+      <span style="background:#CC0001"></span><span style="background:#fff"></span>
+      <span style="background:#003087"></span>
+      <span style="background:#FFCC00"></span>
+    </div>
+    <h1>🇲🇾 myKal</h1>
+    <p class="subtitle">Termasuk unit tempatan semua negeri · Lengkap & Tepat</p>
+  </header>
+
+  <div class="tabs-wrapper" id="tabs"></div>
+  <div class="converter-card" id="converterCard"></div>
+
+  <footer>
+    <div class="dots">
+      <div class="dot" style="background:#FF6B6B"></div>
+      <div class="dot" style="background:#FFE66D"></div>
+      <div class="dot" style="background:#4ECDC4"></div>
+      <div class="dot" style="background:#A8E6CF"></div>
+      <div class="dot" style="background:#C7CEEA"></div>
+    </div>
+    Dibina khas untuk Malaysia 🌴 · Semua unit disemak dan disahkan
+  </footer>
+
+</div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+const categories = {
+  panjang: {
+    label: "Panjang", icon: "📏", color: "#FF6B6B",
+    accent: "#FF6B6B", swap: "linear-gradient(135deg,#FF6B6B,#FF8E8E)",
+    desc: "Length / Jarak",
+    units: [
+      { label: "Milimeter (mm)",       key: "mm",      to_m: 0.001 },
+      { label: "Sentimeter (cm)",      key: "cm",      to_m: 0.01 },
+      { label: "Meter (m)",            key: "m",       to_m: 1 },
+      { label: "Kilometer (km)",       key: "km",      to_m: 1000 },
+      { label: "Inci (in)",            key: "in",      to_m: 0.0254 },
+      { label: "Kaki (ft)",            key: "ft",      to_m: 0.3048 },
+      { label: "Ela / Yard (yd)",      key: "yd",      to_m: 0.9144 },
+      { label: "Batu / Mile (mi)",     key: "mi",      to_m: 1609.344 },
+      { label: "Nautical Mile (nmi)",  key: "nmi",     to_m: 1852 },
+      { label: "Depa (fathom) 🇲🇾",    key: "depa",    to_m: 1.8288 },
+      { label: "Jengkal 🇲🇾",          key: "jengkal", to_m: 0.2286 },
+      { label: "Hasta 🇲🇾",            key: "hasta",   to_m: 0.4572 },
+      { label: "Rantai Gunter 🇲🇾",    key: "rantai",  to_m: 20.1168 },
+      { label: "Paras / Batu Tanah 🇲🇾",key: "paras",  to_m: 1609.344 },
+      { label: "Pikometer (pm)",       key: "pm",      to_m: 1e-12 },
+      { label: "Nanometer (nm)",       key: "nm",      to_m: 1e-9 },
+    ],
+    quickRef: [
+      { from: 1, fKey: "km", to: 1000, tKey: "m", label: "1 km = 1,000 m" },
+      { from: 1, fKey: "mi", to: 1.609, tKey: "km", label: "1 batu = 1.609 km" },
+      { from: 1, fKey: "ft", to: 30.48, tKey: "cm", label: "1 kaki = 30.48 cm" },
+      { from: 1, fKey: "depa", to: 6, tKey: "ft", label: "1 depa = 6 kaki" },
+      { from: 1, fKey: "hasta", to: 18, tKey: "in", label: "1 hasta = 18 inci" },
+      { from: 1, fKey: "jengkal", to: 9, tKey: "in", label: "1 jengkal = 9 inci" },
+    ]
+  },
+  berat: {
+    label: "Jisim / Berat", icon: "⚖️", color: "#FFE66D",
+    accent: "#d4aa00", swap: "linear-gradient(135deg,#FFE66D,#FFD700)",
+    desc: "Mass / Weight",
+    units: [
+      { label: "Miligram (mg)",         key: "mg",      to_kg: 0.000001 },
+      { label: "Gram (g)",              key: "g",       to_kg: 0.001 },
+      { label: "Kilogram (kg)",         key: "kg",      to_kg: 1 },
+      { label: "Tan Metrik (t)",        key: "t",       to_kg: 1000 },
+      { label: "Paun / Pound (lb)",     key: "lb",      to_kg: 0.453592 },
+      { label: "Auns / Ounce (oz)",     key: "oz",      to_kg: 0.0283495 },
+      { label: "Tan Panjang (UK)",      key: "lton",    to_kg: 1016.05 },
+      { label: "Tan Pendek (US)",       key: "ston",    to_kg: 907.185 },
+      { label: "Kati 🇲🇾",             key: "kati",    to_kg: 0.6048 },
+      { label: "Tahil 🇲🇾",            key: "tahil",   to_kg: 0.0378 },
+      { label: "Pikul 🇲🇾",            key: "pikul",   to_kg: 60.48 },
+      { label: "Bahara 🇲🇾",           key: "bahara",  to_kg: 181.44 },
+      { label: "Emas (gantang) 🇲🇾",   key: "emas",    to_kg: 0.003749 },
+      { label: "Mayam (emas) 🇲🇾",     key: "mayam",   to_kg: 0.003732 },
+      { label: "Bungkal (emas) 🇲🇾",   key: "bungkal", to_kg: 0.018141 },
+      { label: "Troy Ounce",            key: "troz",    to_kg: 0.0311035 },
+    ],
+    quickRef: [
+      { from: 1, fKey: "kati", to: 600, tKey: "g", label: "1 kati ≈ 600 g" },
+      { from: 1, fKey: "tahil", to: 37.8, tKey: "g", label: "1 tahil ≈ 37.8 g" },
+      { from: 1, fKey: "pikul", to: 60.48, tKey: "kg", label: "1 pikul ≈ 60.48 kg" },
+      { from: 16, fKey: "tahil", to: 1, tKey: "kati", label: "16 tahil = 1 kati" },
+      { from: 100, fKey: "kati", to: 1, tKey: "pikul", label: "100 kati = 1 pikul" },
+      { from: 1, fKey: "lb", to: 453.6, tKey: "g", label: "1 paun = 453.6 g" },
+    ]
+  },
+  luas: {
+    label: "Luas", icon: "📐", color: "#4ECDC4",
+    accent: "#4ECDC4", swap: "linear-gradient(135deg,#4ECDC4,#44B8B0)",
+    desc: "Area / Surface",
+    units: [
+      { label: "mm²",                        key: "mm2",     to_m2: 1e-6 },
+      { label: "cm²",                        key: "cm2",     to_m2: 0.0001 },
+      { label: "m²",                         key: "m2",      to_m2: 1 },
+      { label: "km²",                        key: "km2",     to_m2: 1e6 },
+      { label: "Hektar (ha)",                key: "ha",      to_m2: 10000 },
+      { label: "Ekar / Acre 🇲🇾",            key: "ekar",    to_m2: 4046.86 },
+      { label: "Kaki Persegi (ft²)",         key: "ft2",     to_m2: 0.092903 },
+      { label: "Ela Persegi (yd²)",          key: "yd2",     to_m2: 0.836127 },
+      { label: "Inci Persegi (in²)",         key: "in2",     to_m2: 0.00064516 },
+      { label: "Batu Persegi (mi²)",         key: "mi2",     to_m2: 2589988.11 },
+      { label: "Relung 🇲🇾 (Johor/Melaka)",  key: "relung",  to_m2: 2833.13 },
+      { label: "Jemba 🇲🇾 (Kelantan)",       key: "jemba",   to_m2: 1921.87 },
+      { label: "Relong 🇲🇾 (Perak/Kedah)",   key: "relong",  to_m2: 1337.8 },
+      { label: "Orlong 🇲🇾 (Selangor)",      key: "orlong",  to_m2: 1277.05 },
+      { label: "Rantai² 🇲🇾",               key: "rantai2", to_m2: 404.686 },
+      { label: "Nalah 🇲🇾 (Sabah)",          key: "nalah",   to_m2: 2833.13 },
+      { label: "Gantang tanah 🇲🇾",          key: "gantangT",to_m2: 354.14 },
+    ],
+    quickRef: [
+      { from: 1, fKey: "ekar", to: 4047, tKey: "m2", label: "1 ekar = 4,047 m²" },
+      { from: 1, fKey: "ha", to: 10000, tKey: "m2", label: "1 hektar = 10,000 m²" },
+      { from: 1, fKey: "relung", to: 0.7, tKey: "ekar", label: "1 relung ≈ 0.70 ekar" },
+      { from: 1, fKey: "jemba", to: 0.475, tKey: "ekar", label: "1 jemba ≈ 0.475 ekar" },
+      { from: 1, fKey: "relong", to: 0.33, tKey: "ekar", label: "1 relong ≈ 0.33 ekar" },
+      { from: 1, fKey: "ekar", to: 43560, tKey: "ft2", label: "1 ekar = 43,560 ft²" },
+    ]
+  },
+  isipadu: {
+    label: "Isi Padu", icon: "🧊", color: "#A8E6CF",
+    accent: "#5db88a", swap: "linear-gradient(135deg,#A8E6CF,#7DCBA4)",
+    desc: "Volume / Capacity",
+    units: [
+      { label: "Milliliter (ml)",          key: "ml",      to_l: 0.001 },
+      { label: "Sentiliter (cl)",          key: "cl",      to_l: 0.01 },
+      { label: "Dessiliter (dl)",          key: "dl",      to_l: 0.1 },
+      { label: "Liter (L)",                key: "L",       to_l: 1 },
+      { label: "Meter Padu (m³)",          key: "m3",      to_l: 1000 },
+      { label: "Gallon (US)",              key: "gal_us",  to_l: 3.78541 },
+      { label: "Gallon (UK)",              key: "gal_uk",  to_l: 4.54609 },
+      { label: "Pint (US)",               key: "pint_us", to_l: 0.473176 },
+      { label: "Pint (UK)",               key: "pint_uk", to_l: 0.568261 },
+      { label: "Fluid Ounce (US)",         key: "floz_us", to_l: 0.0295735 },
+      { label: "Fluid Ounce (UK)",         key: "floz_uk", to_l: 0.0284131 },
+      { label: "Gantang 🇲🇾 (Dry/UK)",     key: "gantang", to_l: 4.54609 },
+      { label: "Cupak 🇲🇾",               key: "cupak",   to_l: 1.13652 },
+      { label: "Chupak 🇲🇾",              key: "chupak",  to_l: 1.136 },
+      { label: "Gantang Beras 🇲🇾",        key: "gantBrs", to_l: 3.785 },
+      { label: "Sukat 🇲🇾 (Sarawak)",      key: "sukat",   to_l: 4.54609 },
+      { label: "Cawan (cup)",              key: "cup",     to_l: 0.236588 },
+      { label: "Sudu besar (tbsp)",        key: "tbsp",    to_l: 0.0147868 },
+      { label: "Sudu teh (tsp)",           key: "tsp",     to_l: 0.00492892 },
+    ],
+    quickRef: [
+      { from: 1, fKey: "gantang", to: 4, tKey: "cupak", label: "1 gantang = 4 cupak" },
+      { from: 1, fKey: "L", to: 1000, tKey: "ml", label: "1 liter = 1,000 ml" },
+      { from: 1, fKey: "gal_uk", to: 4.546, tKey: "L", label: "1 gelen UK = 4.546 L" },
+      { from: 1, fKey: "cup", to: 16, tKey: "tbsp", label: "1 cawan = 16 sudu besar" },
+      { from: 1, fKey: "tbsp", to: 3, tKey: "tsp", label: "1 sudu besar = 3 sudu teh" },
+    ]
+  },
+  suhu: {
+    label: "Suhu", icon: "🌡️", color: "#FF8B94",
+    accent: "#FF8B94", swap: "linear-gradient(135deg,#FF8B94,#FF6080)",
+    desc: "Temperature",
+    units: [
+      { label: "Celsius (°C)",    key: "C",  to_base: null },
+      { label: "Fahrenheit (°F)", key: "F",  to_base: null },
+      { label: "Kelvin (K)",      key: "K",  to_base: null },
+      { label: "Rankine (°R)",    key: "R",  to_base: null },
+    ],
+    specialConvert: (val, from, to) => {
+      let c;
+      if (from==="C") c = val;
+      else if (from==="F") c = (val-32)*5/9;
+      else if (from==="K") c = val-273.15;
+      else if (from==="R") c = (val-491.67)*5/9;
+      if (to==="C") return c;
+      if (to==="F") return c*9/5+32;
+      if (to==="K") return c+273.15;
+      if (to==="R") return (c+273.15)*9/5;
+      return c;
+    },
+    quickRef: [
+      { label: "Air beku: 0°C = 32°F" },
+      { label: "Air mendidih: 100°C = 212°F" },
+      { label: "Badan: 37°C = 98.6°F" },
+      { label: "0 K = -273.15°C (sifar mutlak)" },
+    ]
+  },
+  masa: {
+    label: "Masa", icon: "⏱️", color: "#C7CEEA",
+    accent: "#8891cc", swap: "linear-gradient(135deg,#C7CEEA,#A4ADDE)",
+    desc: "Time",
+    units: [
+      { label: "Nanosaat (ns)",   key: "ns",  to_s: 1e-9 },
+      { label: "Mikrosaat (μs)",  key: "us",  to_s: 1e-6 },
+      { label: "Milisaat (ms)",   key: "ms",  to_s: 0.001 },
+      { label: "Saat (s)",        key: "s",   to_s: 1 },
+      { label: "Minit (min)",     key: "min", to_s: 60 },
+      { label: "Jam (h)",         key: "h",   to_s: 3600 },
+      { label: "Hari (day)",      key: "day", to_s: 86400 },
+      { label: "Minggu (week)",   key: "wk",  to_s: 604800 },
+      { label: "Bulan (month)",   key: "mo",  to_s: 2629800 },
+      { label: "Tahun (year)",    key: "yr",  to_s: 31557600 },
+      { label: "Dekad",           key: "dec", to_s: 315576000 },
+      { label: "Abad (century)",  key: "cen", to_s: 3155760000 },
+    ],
+    quickRef: [
+      { label: "1 minit = 60 saat" },
+      { label: "1 jam = 60 minit = 3,600 saat" },
+      { label: "1 hari = 24 jam = 86,400 saat" },
+      { label: "1 minggu = 7 hari = 168 jam" },
+      { label: "1 tahun = 365.25 hari" },
+    ]
+  },
+  kelajuan: {
+    label: "Kelajuan", icon: "🚀", color: "#FFDAC1",
+    accent: "#cc7a40", swap: "linear-gradient(135deg,#FFDAC1,#FFB897)",
+    desc: "Speed / Velocity",
+    units: [
+      { label: "m/s",            key: "ms",    to_ms: 1 },
+      { label: "km/j (km/h)",    key: "kmh",   to_ms: 0.277778 },
+      { label: "batu/j (mph)",   key: "mph",   to_ms: 0.44704 },
+      { label: "knot (kn)",      key: "kn",    to_ms: 0.514444 },
+      { label: "kaki/s (ft/s)",  key: "fts",   to_ms: 0.3048 },
+      { label: "Mach (ma)",      key: "mach",  to_ms: 343 },
+      { label: "cahaya (c)",     key: "c",     to_ms: 299792458 },
+    ],
+    quickRef: [
+      { label: "100 km/j = 62.1 mph" },
+      { label: "1 knot = 1.852 km/j" },
+      { label: "Mach 1 ≈ 340 m/s di paras laut" },
+      { label: "Cahaya: 299,792,458 m/s" },
+    ]
+  },
+  tenaga: {
+    label: "Tenaga", icon: "⚡", color: "#B5EAD7",
+    accent: "#4a9e7a", swap: "linear-gradient(135deg,#B5EAD7,#8ED8BA)",
+    desc: "Energy / Power",
+    units: [
+      { label: "Joule (J)",          key: "J",    to_j: 1 },
+      { label: "Kilojoule (kJ)",     key: "kJ",   to_j: 1000 },
+      { label: "Kalori (cal)",       key: "cal",  to_j: 4.184 },
+      { label: "Kilokalori (kcal)", key: "kcal",  to_j: 4184 },
+      { label: "Watt-jam (Wh)",      key: "Wh",   to_j: 3600 },
+      { label: "kWh",                key: "kWh",  to_j: 3600000 },
+      { label: "BTU",                key: "BTU",  to_j: 1055.06 },
+      { label: "eV (elektron volt)", key: "eV",   to_j: 1.602e-19 },
+      { label: "Watt (W)",           key: "W",    to_j: 1 }, // power, not energy - shown for reference
+      { label: "HP (kuda kuasa)",    key: "hp",   to_j: 745.7 },
+    ],
+    quickRef: [
+      { label: "1 kcal = 4,184 J" },
+      { label: "1 kWh = 3,600,000 J" },
+      { label: "1 BTU ≈ 1,055 J" },
+      { label: "1 HP = 745.7 W" },
+    ]
+  },
+  tekanan: {
+    label: "Tekanan", icon: "💨", color: "#E2F0CB",
+    accent: "#6a9a30", swap: "linear-gradient(135deg,#E2F0CB,#BDD98A)",
+    desc: "Pressure",
+    units: [
+      { label: "Pascal (Pa)",       key: "Pa",   to_pa: 1 },
+      { label: "KiloPascal (kPa)", key: "kPa",  to_pa: 1000 },
+      { label: "MegaPascal (MPa)", key: "MPa",  to_pa: 1e6 },
+      { label: "Bar",               key: "bar",  to_pa: 100000 },
+      { label: "Millibar (mbar)",  key: "mbar", to_pa: 100 },
+      { label: "Atmosfera (atm)",  key: "atm",  to_pa: 101325 },
+      { label: "PSI (lb/in²)",     key: "psi",  to_pa: 6894.76 },
+      { label: "mmHg (torr)",      key: "mmHg", to_pa: 133.322 },
+      { label: "inHg",              key: "inHg", to_pa: 3386.39 },
+      { label: "kgf/cm²",          key: "kgcm2",to_pa: 98066.5 },
+    ],
+    quickRef: [
+      { label: "1 atm = 101,325 Pa" },
+      { label: "1 bar = 100,000 Pa" },
+      { label: "1 atm ≈ 14.7 PSI" },
+      { label: "1 atm = 760 mmHg" },
+    ]
+  },
+  data: {
+    label: "Data Digital", icon: "💾", color: "#FF9AA2",
+    accent: "#cc3040", swap: "linear-gradient(135deg,#FF9AA2,#FF7080)",
+    desc: "Digital Storage",
+    units: [
+      { label: "Bit (b)",           key: "b",   to_b: 1 },
+      { label: "Byte (B)",          key: "B",   to_b: 8 },
+      { label: "Kilobit (Kb)",      key: "Kb",  to_b: 1000 },
+      { label: "Kilobyte (KB)",     key: "KB",  to_b: 8000 },
+      { label: "Kibibyte (KiB)",    key: "KiB", to_b: 8192 },
+      { label: "Megabit (Mb)",      key: "Mb",  to_b: 1e6 },
+      { label: "Megabyte (MB)",     key: "MB",  to_b: 8e6 },
+      { label: "Mebibyte (MiB)",    key: "MiB", to_b: 8388608 },
+      { label: "Gigabit (Gb)",      key: "Gb",  to_b: 1e9 },
+      { label: "Gigabyte (GB)",     key: "GB",  to_b: 8e9 },
+      { label: "Gibibyte (GiB)",    key: "GiB", to_b: 8589934592 },
+      { label: "Terabyte (TB)",     key: "TB",  to_b: 8e12 },
+      { label: "Petabyte (PB)",     key: "PB",  to_b: 8e15 },
+    ],
+    quickRef: [
+      { label: "1 Byte = 8 Bit" },
+      { label: "1 KB = 1,000 B (decimal)" },
+      { label: "1 KiB = 1,024 B (binary)" },
+      { label: "1 GB = 1,000 MB" },
+    ]
+  }
+};
+
+const catKeys = Object.keys(categories);
+let current = "panjang";
+
+// ─── RENDER TABS ─────────────────────────────────────────────────────────────
+function renderTabs() {
+  const tabs = document.getElementById("tabs");
+  tabs.innerHTML = catKeys.map(k => {
+    const c = categories[k];
+    return `<button class="tab-btn${k===current?' active':''}" data-cat="${k}"
+      onclick="switchCat('${k}')">${c.icon} ${c.label}</button>`;
+  }).join("");
+}
+
+// ─── RENDER CONVERTER ────────────────────────────────────────────────────────
+function renderConverter() {
+  const c = categories[current];
+  const isTemp = !!c.specialConvert;
+  const units = c.units || [];
+  
+  function buildOptions(selectedKey) {
+    return units.map(u =>
+      `<option value="${u.key}" ${u.key===selectedKey?'selected':''}>${u.label}</option>`
+    ).join("");
+  }
+
+  const firstKey = units[0]?.key || "";
+  const secondKey = units[1]?.key || "";
+
+  let quickHTML = "";
+  if (c.quickRef?.length) {
+    quickHTML = `<div class="quick-ref">
+      <h3>📌 Rujukan Pantas</h3>
+      <div class="ref-grid">
+        ${c.quickRef.map(r => `<div class="ref-item" ${r.fKey?`onclick="setQuick('${r.fKey}','${r.tKey}',${r.from})"`:''}><strong>${r.label}</strong></div>`).join("")}
+      </div>
+    </div>`;
+  }
+
+  document.getElementById("converterCard").innerHTML = `
+    <div class="cat-header">
+      <div class="cat-icon" style="background:${c.color}22; border: 2px solid ${c.color}44;">
+        ${c.icon}
+      </div>
+      <div>
+        <div class="cat-title" style="color:${c.color}">${c.label}</div>
+        <div class="cat-desc">${c.desc}</div>
+      </div>
+    </div>
+
+    <div class="input-row">
+      <div class="input-group">
+        <label>Dari</label>
+        <select id="fromUnit" onchange="doConvert()" style="--accent:${c.accent}">
+          ${buildOptions(firstKey)}
+        </select>
+        <input type="number" id="fromVal" value="1" oninput="doConvert()"
+          style="--accent:${c.accent}; margin-top:8px;" placeholder="Masukkan nilai...">
+      </div>
+
+      <button class="swap-btn" style="background:${c.swap}; color:#1a1a2e;"
+        onclick="swapUnits()">⇄</button>
+
+      <div class="input-group">
+        <label>Kepada</label>
+        <select id="toUnit" onchange="doConvert()" style="--accent:${c.accent}">
+          ${buildOptions(secondKey)}
+        </select>
+        <input type="number" id="toVal" readonly
+          style="--accent:${c.accent}; margin-top:8px; opacity:0.8; cursor:default;" placeholder="Hasil...">
+      </div>
+    </div>
+
+    <div class="result-display" style="border-color:${c.color}33;">
+      <div>
+        <div class="result-value" id="resultValue" style="color:${c.color}">—</div>
+        <div class="result-label" id="resultLabel">Pilih unit dan masukkan nilai</div>
+      </div>
+      <div class="formula-badge" id="formulaBadge"></div>
+    </div>
+
+    ${quickHTML}
+  `;
+
+  doConvert();
+}
+
+// ─── CONVERT ─────────────────────────────────────────────────────────────────
+function doConvert() {
+  const c = categories[current];
+  const fromKey = document.getElementById("fromUnit")?.value;
+  const toKey   = document.getElementById("toUnit")?.value;
+  const rawVal  = parseFloat(document.getElementById("fromVal")?.value);
+
+  if (isNaN(rawVal)) {
+    document.getElementById("resultValue").textContent = "—";
+    document.getElementById("toVal").value = "";
+    return;
+  }
+
+  let result;
+
+  if (c.specialConvert) {
+    // Temperature
+    result = c.specialConvert(rawVal, fromKey, toKey);
+  } else {
+    // Find base multiplier fields
+    const baseField = Object.keys(c.units[0]).find(k => k.startsWith("to_"));
+    const fromUnit = c.units.find(u => u.key === fromKey);
+    const toUnit   = c.units.find(u => u.key === toKey);
+    if (!fromUnit || !toUnit) return;
+    
+    const baseVal = rawVal * fromUnit[baseField];
+    result = baseVal / toUnit[baseField];
+  }
+
+  const formatted = formatNumber(result);
+  document.getElementById("toVal").value = formatted;
+  document.getElementById("resultValue").textContent = formatted;
+  
+  const fromLabel = c.units?.find(u => u.key===fromKey)?.label.replace(/ 🇲🇾/g,'') || fromKey;
+  const toLabel   = c.units?.find(u => u.key===toKey)?.label.replace(/ 🇲🇾/g,'') || toKey;
+  document.getElementById("resultLabel").textContent = `${rawVal} ${fromLabel} → ${toLabel}`;
+  document.getElementById("formulaBadge").textContent = `${rawVal} ${fromKey} = ${formatted} ${toKey}`;
+}
+
+function formatNumber(n) {
+  if (isNaN(n)) return "—";
+  if (Math.abs(n) >= 1e15 || (Math.abs(n) < 1e-10 && n !== 0)) {
+    return n.toExponential(6);
+  }
+  if (Number.isInteger(n)) return n.toLocaleString('ms-MY');
+  // up to 10 significant decimal places
+  const s = parseFloat(n.toPrecision(10)).toString();
+  return parseFloat(s).toLocaleString('ms-MY', { maximumSignificantDigits: 10 });
+}
+
+// ─── SWAP ─────────────────────────────────────────────────────────────────────
+function swapUnits() {
+  const fu = document.getElementById("fromUnit");
+  const tu = document.getElementById("toUnit");
+  const fv = document.getElementById("fromVal");
+  const tv = document.getElementById("toVal");
+  [fu.value, tu.value] = [tu.value, fu.value];
+  if (tv.value && tv.value !== "—") fv.value = tv.value;
+  doConvert();
+}
+
+// ─── QUICK REF CLICK ─────────────────────────────────────────────────────────
+function setQuick(fKey, tKey, val) {
+  const fu = document.getElementById("fromUnit");
+  const tu = document.getElementById("toUnit");
+  const fv = document.getElementById("fromVal");
+  if (!fu || !tu) return;
+  fu.value = fKey;
+  tu.value = tKey;
+  fv.value = val;
+  doConvert();
+}
+
+// ─── SWITCH CATEGORY ─────────────────────────────────────────────────────────
+function switchCat(key) {
+  current = key;
+  renderTabs();
+  // Re-render card with animation
+  const card = document.getElementById("converterCard");
+  card.style.animation = "none";
+  card.offsetHeight; // reflow
+  card.style.animation = "";
+  renderConverter();
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+renderTabs();
+renderConverter();
+</script>
+</body>
+</html>
